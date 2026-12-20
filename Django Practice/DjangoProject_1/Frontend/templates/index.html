@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Inventory Management System</title>
+    {% load django_bootstrap5 %}
+    {% bootstrap_css %}
+    {% bootstrap_javascript %}
+
+    <style>
+        body {
+            background-color: #0d1117;
+            color: #e6edf3;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar {
+            background-color: #161b22 !important;
+            border-bottom: 1px solid #30363d;
+        }
+        .kpi-card {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .kpi-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+        }
+        .kpi-border-primary { border-left: 5px solid #2f81f7; }
+        .kpi-border-success { border-left: 5px solid #3fb950; }
+        .kpi-border-warning { border-left: 5px solid #d29922; }
+        .kpi-border-danger  { border-left: 5px solid #f85149; }
+
+        .panel-card {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+        }
+        .table {
+            --bs-table-bg: #161b22;
+            --bs-table-hover-bg: #1f242c;
+            border-color: #30363d;
+        }
+        .table thead th {
+            background-color: #21262d;
+            color: #8b949e;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.78rem;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #30363d;
+        }
+        .form-control, .form-select {
+            background-color: #0d1117;
+            border-color: #30363d;
+            color: #e6edf3;
+        }
+        .form-control:focus, .form-select:focus {
+            background-color: #0d1117;
+            border-color: #2f81f7;
+            color: #e6edf3;
+            box-shadow: 0 0 0 0.2rem rgba(47, 129, 247, 0.25);
+        }
+        .modal-content {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Top Dark Navigation Bar -->
+    <nav class="navbar navbar-expand-lg navbar-dark sticky-top shadow-sm">
+        <div class="container">
+            <a class="navbar-brand fw-bold text-primary" href="/inventory/home/">Smart Inventory</a>
+            <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+                <span class="navbar-toggler-icon"></span>
+            </button>
+
+            <div class="collapse navbar-collapse" id="mainNav">
+                <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+                    <li class="nav-item">
+                        <a class="nav-link active" href="#dashboardTop">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#inventorySection">Inventory</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="#ordersSection">Recent Orders</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="/admin/">Admin Panel</a>
+                    </li>
+                </ul>
+
+                <div class="d-flex align-items-center">
+                    <span class="small text-secondary">
+                        User: <strong class="text-light">{{ name|default:"Sanjay Sharma R" }}</strong>
+                        <span class="badge bg-primary ms-1">{{ role|default:"admin"|title }}</span>
+                    </span>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Container -->
+    <div class="container py-4" id="dashboardTop">
+
+        <!-- Role-Based Welcome Alert -->
+        {% if role == "admin" %}
+            <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+                <strong>Welcome {{ name }}!</strong> You have full administrative access to manage stock and orders.
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% elif role == "manager" %}
+            <div class="alert alert-info alert-dismissible fade show shadow-sm" role="alert">
+                <strong>Welcome {{ role|title }}!</strong> Review low-stock items and incoming orders below.
+                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+            </div>
+        {% endif %}
+
+        <!-- Header & Add Product Button -->
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+            <div>
+                <h2 class="fw-bold mb-1">Smart Inventory Management System</h2>
+                <p class="text-secondary mb-0">Real-time warehouse stock monitoring & order control</p>
+            </div>
+            <button class="btn btn-primary px-4 py-2 fw-semibold shadow-sm mt-2 mt-md-0" data-bs-toggle="modal" data-bs-target="#addItemModal">
+                + Add New Product
+            </button>
+        </div>
+
+        <!-- KPI Summary Cards -->
+        <div class="row g-3 mb-4">
+            <div class="col-sm-6 col-lg-3">
+                <div class="card kpi-card kpi-border-primary p-3">
+                    <span class="text-secondary small text-uppercase fw-semibold">Total Products</span>
+                    <h3 class="fw-bold mt-1 mb-0" id="kpiTotalProducts">0</h3>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="card kpi-card kpi-border-success p-3">
+                    <span class="text-secondary small text-uppercase fw-semibold">Total Stock Value</span>
+                    <h3 class="fw-bold mt-1 mb-0 text-success" id="kpiTotalValue">₹0</h3>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="card kpi-card kpi-border-warning p-3">
+                    <span class="text-secondary small text-uppercase fw-semibold">Low Stock Items</span>
+                    <h3 class="fw-bold mt-1 mb-0 text-warning" id="kpiLowStock">0</h3>
+                </div>
+            </div>
+            <div class="col-sm-6 col-lg-3">
+                <div class="card kpi-card kpi-border-danger p-3">
+                    <span class="text-secondary small text-uppercase fw-semibold">Out of Stock</span>
+                    <h3 class="fw-bold mt-1 mb-0 text-danger" id="kpiOutOfStock">0</h3>
+                </div>
+            </div>
+        </div>
+
+        <!-- Search & Filter Bar -->
+        <div class="panel-card p-3 mb-4" id="inventorySection">
+            <div class="row g-2">
+                <div class="col-md-5">
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search by product name or SKU...">
+                </div>
+                <div class="col-md-3">
+                    <select id="categoryFilter" class="form-select">
+                        <option value="All">All Categories</option>
+                        <option value="Electronics">Electronics</option>
+                        <option value="Accessories">Accessories</option>
+                        <option value="Office Supplies">Office Supplies</option>
+                        <option value="Hardware">Hardware</option>
+                    </select>
+                </div>
+                <div class="col-md-2">
+                    <select id="statusFilter" class="form-select">
+                        <option value="All">All Statuses</option>
+                        <option value="In Stock">In Stock</option>
+                        <option value="Low Stock">Low Stock</option>
+                        <option value="Out of Stock">Out of Stock</option>
+                    </select>
+                </div>
+                <div class="col-md-2 d-grid">
+                    <button class="btn btn-outline-secondary" id="resetFiltersBtn">Reset</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Inventory Stock Table -->
+        <div class="panel-card overflow-hidden mb-4">
+            <div class="p-3 border-bottom border-secondary-subtle d-flex justify-content-between align-items-center">
+                <h5 class="mb-0 fw-semibold">Warehouse Inventory</h5>
+                <span class="badge bg-secondary" id="showingCount">0 items</span>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>SKU</th>
+                            <th>Product Name</th>
+                            <th>Category</th>
+                            <th>Quantity</th>
+                            <th>Unit Price (₹)</th>
+                            <th>Total Value</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="inventoryTableBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Order Management Preview Section -->
+        <div class="panel-card overflow-hidden" id="ordersSection">
+            <div class="p-3 border-bottom border-secondary-subtle">
+                <h5 class="mb-0 fw-semibold">Recent Orders (OrderManagement)</h5>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead>
+                        <tr>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>Item</th>
